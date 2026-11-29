@@ -19,7 +19,8 @@ const schema = z.object({
   contact: z.string().min(7, 'Enter a phone number we can reach'),
 });
 
-// Resize to keep localStorage small in mock mode; the backend will accept the original upload via Multer.
+// Resize the selected image before sending so the FormData payload stays small.
+// httpApi.createComplaint converts the resulting data URL back to a Blob for Multer.
 const toDataUrl = (file) =>
   new Promise((res) => {
     const img = new Image();
