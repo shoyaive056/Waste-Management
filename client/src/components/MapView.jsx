@@ -18,8 +18,9 @@ export default function MapView({ markers = [], picked, onPick, height = 380, de
       12
     );
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+      subdomains: 'abcd',
       maxZoom: 19,
     }).addTo(map.current);
 
@@ -42,31 +43,57 @@ export default function MapView({ markers = [], picked, onPick, height = 380, de
     layer.current.clearLayers();
 
     markers.forEach((m) => {
-      const color = PRIORITY_COLOR[m.priority] || '#16A34A';
+      const color = PRIORITY_COLOR[m.priority] || '#10B981';
       const mk = L.circleMarker([m.lat, m.lng], {
         radius: 8,
-        color: '#ffffff',
+        color: '#0B0F0E',
         weight: 2,
         fillColor: color,
         fillOpacity: 0.95,
       }).addTo(layer.current);
 
       const box = document.createElement('div');
-      box.className = 'p-1 text-slate-800 font-sans';
-      box.innerHTML = `
-        <div style="font-size:12px; font-weight:800; color:#0f172a; margin-bottom:2px;">${m.id}</div>
-        <div style="font-size:11px; font-weight:600; color:#15803d; margin-bottom:4px;">${m.categoryName || 'General Waste'}</div>
-        <div style="font-size:11px; color:#475569; margin-bottom:2px;"><strong>Priority:</strong> <span style="color:${color}; font-weight:700;">${m.priority}</span></div>
-        <div style="font-size:11px; color:#475569; margin-bottom:2px;"><strong>Status:</strong> ${m.status}</div>
-        <div style="font-size:11px; color:#475569; margin-bottom:4px;"><strong>Location:</strong> ${m.address}</div>
-        <div style="font-size:10px; color:#94a3b8;">Reported: ${new Date(m.createdAt).toLocaleDateString('en-GB')}</div>
-      `;
+      box.style.cssText = 'min-width:190px; font-family:Inter, sans-serif; color:#F3F7F4;';
+
+      const idEl = document.createElement('div');
+      idEl.textContent = m.id;
+      idEl.style.cssText =
+        'font-size:12px; font-weight:700; font-family:JetBrains Mono, monospace; color:#F3F7F4; margin-bottom:2px;';
+      box.appendChild(idEl);
+
+      const catEl = document.createElement('div');
+      catEl.textContent = m.categoryName || 'General Waste';
+      catEl.style.cssText = 'font-size:11px; font-weight:600; color:#34D399; margin-bottom:6px;';
+      box.appendChild(catEl);
+
+      const addRow = (label, value, valueColor = '#F3F7F4') => {
+        const row = document.createElement('div');
+        row.style.cssText = 'font-size:11px; color:#9CAFA4; margin-bottom:3px; line-height:1.35;';
+        const strong = document.createElement('strong');
+        strong.textContent = `${label}: `;
+        strong.style.color = '#9CAFA4';
+        const val = document.createElement('span');
+        val.textContent = value;
+        val.style.cssText = `color:${valueColor}; font-weight:500;`;
+        row.appendChild(strong);
+        row.appendChild(val);
+        box.appendChild(row);
+      };
+
+      addRow('Priority', m.priority, color);
+      addRow('Status', m.status);
+      addRow('Location', m.address);
+
+      const dateEl = document.createElement('div');
+      dateEl.textContent = `Reported: ${new Date(m.createdAt).toLocaleDateString('en-GB')}`;
+      dateEl.style.cssText = 'font-size:10px; color:#9CAFA4; opacity:0.8; margin-top:4px;';
+      box.appendChild(dateEl);
 
       if (detailBase) {
         const b = document.createElement('button');
         b.textContent = 'View Incident Details →';
         b.style.cssText =
-          'margin-top:8px; display:block; width:100%; text-align:center; background:#166534; color:#ffffff; font-size:11px; font-weight:700; padding:4px 8px; border-radius:6px; border:none; cursor:pointer;';
+          'margin-top:9px; display:block; width:100%; text-align:center; background:#10B981; color:#051B12; font-size:11px; font-weight:600; padding:6px 10px; border-radius:6px; border:none; cursor:pointer;';
         b.onclick = () => nav(`${detailBase}/${m.id}`);
         box.appendChild(b);
       }
@@ -86,10 +113,10 @@ export default function MapView({ markers = [], picked, onPick, height = 380, de
     pin.current?.remove();
     if (picked && map.current) {
       pin.current = L.circleMarker([picked.lat, picked.lng], {
-        radius: 11,
-        color: '#ffffff',
-        weight: 3,
-        fillColor: '#166534',
+        radius: 10,
+        color: '#F3F7F4',
+        weight: 2.5,
+        fillColor: '#10B981',
         fillOpacity: 1,
       }).addTo(map.current);
       map.current.setView([picked.lat, picked.lng], Math.max(map.current.getZoom(), 14));
@@ -100,7 +127,7 @@ export default function MapView({ markers = [], picked, onPick, height = 380, de
     <div
       ref={el}
       style={{ height }}
-      className="z-0 w-full overflow-hidden rounded-xl border border-slate-200 shadow-inner"
+      className="z-0 w-full overflow-hidden rounded-xl border border-[#26352D]"
       role="region"
       aria-label="Geospatial operations map"
     />

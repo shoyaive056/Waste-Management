@@ -3,48 +3,109 @@
 @tailwind utilities;
 
 @layer base {
-  body {
-    @apply bg-surface text-ink font-sans antialiased selection:bg-brand-100 selection:text-brand-900;
+  html {
+    color-scheme: dark;
   }
+
+  body {
+    @apply bg-[#0B0F0E] text-[#F3F7F4] font-sans antialiased selection:bg-emerald-500/25 selection:text-emerald-200;
+  }
+
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand-600;
+    @apply outline-2 outline-offset-2 outline-[#10B981];
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0B0F0E;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #26352D;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #33473C;
   }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.99];
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-150 disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.99];
   }
   .btn-primary {
-    @apply btn bg-brand-800 text-white shadow-xs hover:bg-brand-900 focus-visible:ring-2 focus-visible:ring-brand-700/50;
+    @apply btn bg-[#10B981] text-[#051B12] font-semibold shadow-xs hover:bg-[#34D399] focus-visible:ring-2 focus-visible:ring-[#10B981]/50;
   }
   .btn-secondary {
-    @apply btn bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900;
+    @apply btn bg-[#1B2520] text-[#F3F7F4] border border-[#26352D] hover:bg-[#223029] hover:border-[#34493E];
   }
   .btn-outline {
-    @apply btn border border-slate-300 bg-white text-slate-700 shadow-xs hover:bg-slate-50 hover:text-slate-900 hover:border-slate-400;
+    @apply btn border border-[#26352D] bg-[#151D19] text-[#F3F7F4] shadow-xs hover:bg-[#1B2520] hover:border-[#34493E];
   }
   .btn-danger {
-    @apply btn bg-rose-600 text-white shadow-xs hover:bg-rose-700 focus-visible:ring-2 focus-visible:ring-rose-500/50;
+    @apply btn bg-[#EF4444] text-white font-semibold shadow-xs hover:bg-red-500 focus-visible:ring-2 focus-visible:ring-red-500/40;
+  }
+  .btn-ghost {
+    @apply btn text-[#9CAFA4] hover:bg-[#1B2520] hover:text-[#F3F7F4];
   }
   .input {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs transition-colors focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:bg-slate-50 disabled:text-slate-500;
+    @apply w-full rounded-lg border border-[#26352D] bg-[#101614] px-3.5 py-2 text-sm text-[#F3F7F4] placeholder:text-[#9CAFA4]/50 shadow-xs transition-colors focus:border-[#10B981] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 disabled:bg-[#151D19]/60 disabled:text-[#9CAFA4]/60 disabled:cursor-not-allowed;
   }
   .label {
-    @apply mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600;
+    @apply mb-1.5 block text-xs font-medium tracking-wide text-[#9CAFA4];
   }
   .card {
-    @apply rounded-xl border border-slate-200/80 bg-white shadow-card transition-shadow;
+    @apply rounded-xl border border-[#26352D] bg-[#151D19] shadow-card transition-colors;
   }
   .th {
-    @apply px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap bg-slate-50/80;
+    @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-[#9CAFA4] whitespace-nowrap bg-[#101614];
   }
   .td {
-    @apply px-4 py-3.5 text-sm text-slate-700 align-middle;
+    @apply px-4 py-3.5 text-sm text-[#F3F7F4] align-middle;
   }
 }
 
+/* Dark theme overrides for Leaflet */
 .leaflet-container {
   font-family: inherit;
+  background: #0B0F0E;
   z-index: 0;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #151D19 !important;
+  color: #F3F7F4 !important;
+  border: 1px solid #26352D;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.55) !important;
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px !important;
+}
+
+.leaflet-popup-close-button {
+  color: #9CAFA4 !important;
+}
+.leaflet-popup-close-button:hover {
+  color: #F3F7F4 !important;
+}
+
+.leaflet-bar a {
+  background-color: #151D19 !important;
+  color: #F3F7F4 !important;
+  border-bottom-color: #26352D !important;
+}
+.leaflet-bar a:hover {
+  background-color: #1B2520 !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(11, 15, 14, 0.8) !important;
+  color: #9CAFA4 !important;
+}
+.leaflet-control-attribution a {
+  color: #34D399 !important;
 }

@@ -1,117 +1,128 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, CheckCheck, ChevronRight, Inbox, MailOpen } from 'lucide-react';
+import { CheckCheck, ChevronRight, MailOpen } from 'lucide-react';
 import { api } from '../services/api';
-import { Card, EmptyState, Spinner, fmtDateTime } from '../components/ui';
+import { Card, EmptyState, ErrorBox, Spinner, fmtDateTime, useToast } from '../components/ui';
 
 export default function Notifications({ base }) {
+  const toast = useToast();
   const [items, setItems] = useState(null);
+  const [err, setErr] = useState('');
 
-  const load = () => api.notifications().then(setItems);
+  const load = useCallback(() => {
+    setErr('');
+    api
+      .notifications()
+      .then(setItems)
+      .catch((e) => setErr(e.message || 'Unable to load notifications.'));
+  }, []);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   const unreadCount = items ? items.filter((n) => !n.read).length : 0;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#26352D] pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Notifications</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-[#F3F7F4]">Notifications</h1>
             {unreadCount > 0 && (
-              <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+              <span className="inline-flex items-center rounded-full border border-[#10B981]/30 bg-[#10B981]/15 px-2.5 py-0.5 text-xs font-medium text-[#34D399]">
                 {unreadCount} unread
               </span>
             )}
           </div>
-          <p className="mt-1 text-sm text-slate-600">
-            Real-time updates regarding incident progress, crew dispatch, and administrative notes.
+          <p className="mt-1 text-xs sm:text-sm text-[#9CAFA4]">
+            Activity updates on incident status changes, assignments, and operational alerts.
           </p>
         </div>
 
         {unreadCount > 0 && (
           <button
             className="btn-outline self-start sm:self-auto text-xs"
-            onClick={() => api.markAllRead().then(load)}
+            onClick={() =>
+              api
+                .markAllRead()
+                .then(load)
+                .catch((e) => toast(e.message || 'Failed to mark notifications read', 'error'))
+            }
           >
-            <CheckCheck className="h-4 w-4 text-emerald-600" />
+            <CheckCheck className="h-3.5 w-3.5 text-[#10B981]" />
             Mark all as read
           </button>
         )}
       </div>
 
-      <Card className="overflow-hidden p-0">
-        {!items ? (
-          <div className="py-16">
-            <Spinner />
-          </div>
-        ) : !items.length ? (
-          <div className="py-12">
+      {err ? (
+        <ErrorBox message={err} onRetry={load} />
+      ) : (
+        <Card className="overflow-hidden [&>div]:p-0">
+          {!items ? (
+            <Spinner label="Loading notifications…" />
+          ) : !items.length ? (
             <EmptyState
               title="No notifications"
-              text="Updates regarding your reported complaints and dispatched operations will appear here."
+              text="Updates regarding complaints and assignments will appear here."
             />
-          </div>
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {items.map((n) => {
-              const targetUrl = n.complaintId
-                ? `${base}/${base === '/team' ? 'tasks' : 'complaints'}/${n.complaintId}`
-                : null;
+          ) : (
+            <ul className="divide-y divide-[#26352D]/70">
+              {items.map((n) => {
+                const targetUrl = n.complaintId
+                  ? `${base}/${base === '/team' ? 'tasks' : 'complaints'}/${n.complaintId}`
+                  : null;
 
-              return (
-                <li
-                  key={n.id}
-                  className={`group flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 transition ${
-                    n.read ? 'bg-white hover:bg-slate-50/70' : 'bg-emerald-50/30 hover:bg-emerald-50/60'
-                  }`}
-                >
-                  <div className="flex items-start gap-3.5 min-w-0">
-                    <span
-                      className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full transition ${
-                        n.read ? 'bg-slate-300' : 'bg-emerald-600 ring-4 ring-emerald-100'
-                      }`}
-                    />
-                    <div className="min-w-0">
-                      <p className={`text-sm leading-relaxed ${n.read ? 'text-slate-700' : 'font-semibold text-slate-900'}`}>
-                        {n.text}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-600 font-medium">
-                        {fmtDateTime(n.at)}
-                      </p>
+                return (
+                  <li
+                    key={n.id}
+                    className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 transition-colors ${
+                      n.read ? 'hover:bg-[#1B2520]/60' : 'bg-[#10B981]/5 hover:bg-[#1B2520]'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <span
+                        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                          n.read ? 'bg-[#26352D]' : 'bg-[#10B981]'
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <p className={`text-sm leading-relaxed ${n.read ? 'text-[#9CAFA4]' : 'font-medium text-[#F3F7F4]'}`}>
+                          {n.text}
+                        </p>
+                        <p className="mt-1 text-xs text-[#9CAFA4]/80">{fmtDateTime(n.at)}</p>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center gap-2 self-end sm:self-center shrink-0 pl-6 sm:pl-0">
-                    {!n.read && (
-                      <button
-                        onClick={() => api.markRead(n.id).then(load)}
-                        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition"
-                      >
-                        <MailOpen className="h-3.5 w-3.5 text-slate-600" />
-                        Mark read
-                      </button>
-                    )}
-                    {targetUrl && (
-                      <Link
-                        to={targetUrl}
-                        onClick={() => api.markRead(n.id)}
-                        className="btn-primary py-1 px-3 text-xs"
-                      >
-                        <span>View incident</span>
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </Link>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
+                    <div className="flex items-center gap-2 self-end sm:self-center shrink-0 pl-5 sm:pl-0">
+                      {!n.read && (
+                        <button
+                          onClick={() => api.markRead(n.id).then(load).catch(() => {})}
+                          className="btn-ghost px-2.5 py-1 text-xs"
+                        >
+                          <MailOpen className="h-3.5 w-3.5" />
+                          Mark read
+                        </button>
+                      )}
+                      {targetUrl && (
+                        <Link
+                          to={targetUrl}
+                          onClick={() => api.markRead(n.id).catch(() => {})}
+                          className="btn-primary py-1.5 px-3 text-xs"
+                        >
+                          Open
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </Link>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      )}
     </div>
   );
 }

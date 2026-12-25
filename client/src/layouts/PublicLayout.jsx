@@ -1,58 +1,57 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Recycle, ShieldCheck, ArrowRight } from 'lucide-react';
+import { ArrowRight, Recycle } from 'lucide-react';
 import { HOME, useAuth } from '../contexts/AuthContext';
 
 export default function PublicLayout() {
   const { user } = useAuth();
   const navLinkStyle = ({ isActive }) =>
-    `text-sm font-semibold transition-colors ${
-      isActive ? 'text-brand-800' : 'text-slate-600 hover:text-brand-700'
+    `text-xs sm:text-sm font-medium transition-colors ${
+      isActive ? 'text-[#34D399]' : 'text-[#9CAFA4] hover:text-[#F3F7F4]'
     }`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-surface">
-      {/* Top Banner / Announcement */}
-      <div className="bg-[#0f2e1b] px-4 py-2 text-center text-xs font-medium text-emerald-100 flex items-center justify-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-          <ShieldCheck className="h-3 w-3" /> Live Operations
-        </span>
-        <span>Digital Environmental & Waste Operations Platform for Modern Cities</span>
-      </div>
-
-      {/* Main Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
+    <div className="flex min-h-screen flex-col bg-[#0B0F0E] text-[#F3F7F4]">
+      <header className="sticky top-0 z-30 border-b border-[#26352D] bg-[#0B0F0E]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-700 to-brand-900 shadow-xs border border-brand-600/30">
-              <Recycle className="h-5 w-5 text-white" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#10B981]/30 bg-[#10B981]/15 text-[#10B981]">
+              <Recycle className="h-4 w-4" />
             </div>
             <div className="flex flex-col">
-              <span className="text-base font-extrabold tracking-tight text-slate-900 group-hover:text-brand-800 transition">
+              <span className="text-sm font-semibold tracking-tight text-[#F3F7F4] group-hover:text-[#34D399] transition-colors">
                 Smart Waste Management
               </span>
-              <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
-                Municipal Operations Platform
+              <span className="text-[10px] font-medium uppercase tracking-wider text-[#9CAFA4]">
+                Municipal Operations
               </span>
             </div>
           </Link>
 
-          <nav className="flex items-center gap-6" aria-label="Public Navigation">
-            <NavLink to="/about" className={navLinkStyle}>About</NavLink>
-            <NavLink to="/contact" className={navLinkStyle}>Contact</NavLink>
+          <nav className="flex items-center gap-4 sm:gap-6" aria-label="Public Navigation">
+            <NavLink to="/about" className={navLinkStyle}>
+              About
+            </NavLink>
+            <NavLink to="/contact" className={navLinkStyle}>
+              Contact
+            </NavLink>
 
-            <div className="h-5 w-px bg-slate-200" />
+            <div className="h-4 w-px bg-[#26352D]" />
 
             {user ? (
-              <Link to={HOME[user.role]} className="btn-primary text-xs sm:text-sm">
-                Open Dashboard <ArrowRight className="h-4 w-4 ml-1 inline" />
+              <Link to={HOME[user.role]} className="btn-primary px-3.5 py-1.5 text-xs">
+                Open Dashboard
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             ) : (
-              <div className="flex items-center gap-3">
-                <NavLink to="/login" className="text-sm font-semibold text-slate-700 hover:text-brand-800 transition">
+              <div className="flex items-center gap-2.5">
+                <NavLink
+                  to="/login"
+                  className="text-xs sm:text-sm font-medium text-[#9CAFA4] hover:text-[#F3F7F4] transition-colors"
+                >
                   Sign In
                 </NavLink>
-                <Link to="/register" className="btn-primary text-xs sm:text-sm">
-                  Register Account
+                <Link to="/register" className="btn-primary px-3.5 py-1.5 text-xs">
+                  Register
                 </Link>
               </div>
             )}
@@ -60,25 +59,21 @@ export default function PublicLayout() {
         </div>
       </header>
 
-      {/* Page Content */}
       <main className="flex-1">
         <Outlet />
       </main>
 
-      {/* Enterprise Platform Footer */}
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-800 text-white">
-                <Recycle className="h-4 w-4" />
-              </div>
-              <span className="font-extrabold text-sm text-slate-900">SWMS Enterprise</span>
+      <footer className="border-t border-[#26352D] bg-[#101614]">
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <div className="flex h-6 w-6 items-center justify-center rounded-md border border-[#10B981]/30 bg-[#10B981]/15 text-[#10B981]">
+              <Recycle className="h-3.5 w-3.5" />
             </div>
-            <p className="text-xs text-slate-500 text-center sm:text-right">
-              © {new Date().getFullYear()} Smart Waste Management System. All rights reserved. Environmental Operations & Logistics Platform.
-            </p>
+            <span className="text-xs font-semibold text-[#F3F7F4]">SWMS Platform</span>
           </div>
+          <p className="text-xs text-[#9CAFA4] text-center sm:text-right">
+            © {new Date().getFullYear()} Smart Waste Management System. Environmental & Civic Operations.
+          </p>
         </div>
       </footer>
     </div>

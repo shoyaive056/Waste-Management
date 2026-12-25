@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   Bell,
+  ChevronDown,
+  ChevronRight,
   ClipboardList,
   FilePlus2,
   History,
@@ -11,8 +13,9 @@ import {
   LogOut,
   Map,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Recycle,
-  ShieldCheck,
   Tags,
   Truck,
   User,
@@ -22,179 +25,369 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import NotificationDropdown from '../components/NotificationDropdown';
 
-const NAV = {
-  citizen: [
-    ['/citizen', 'Dashboard', LayoutDashboard, true],
-    ['/citizen/submit', 'Report Waste', FilePlus2],
-    ['/citizen/complaints', 'My Reports', ClipboardList],
-    ['/citizen/map', 'Operations Map', Map],
-    ['/citizen/notifications', 'Notifications', Bell],
-    ['/citizen/profile', 'Account Settings', User],
-  ],
+const NAV_GROUPS = {
   admin: [
-    ['/admin', 'Overview', LayoutDashboard, true],
-    ['/admin/complaints', 'Incident Management', ClipboardList],
-    ['/admin/map', 'Geospatial Map', Map],
-    ['/admin/teams', 'Collection Teams', Truck],
-    ['/admin/citizens', 'Citizen Directory', Users],
-    ['/admin/categories', 'Waste Categories', Tags],
-    ['/admin/analytics', 'Analytics & Reports', BarChart3],
-    ['/admin/notifications', 'Notifications', Bell],
-    ['/admin/profile', 'Account Profile', User],
+    {
+      group: 'Operations',
+      items: [
+        ['/admin', 'Overview', LayoutDashboard, true],
+        ['/admin/complaints', 'Complaints', ClipboardList],
+        ['/admin/map', 'Live Map', Map],
+        ['/admin/analytics', 'Analytics', BarChart3],
+      ],
+    },
+    {
+      group: 'Management',
+      items: [
+        ['/admin/citizens', 'Manage Citizens', Users],
+        ['/admin/teams', 'Manage Teams', Truck],
+        ['/admin/categories', 'Waste Categories', Tags],
+      ],
+    },
+    {
+      group: 'Account',
+      items: [
+        ['/admin/notifications', 'Notifications', Bell],
+        ['/admin/profile', 'Profile', User],
+      ],
+    },
+  ],
+  citizen: [
+    {
+      group: 'Workspace',
+      items: [
+        ['/citizen', 'Dashboard', LayoutDashboard, true],
+        ['/citizen/submit', 'Report Waste', FilePlus2],
+        ['/citizen/complaints', 'My Complaints', ClipboardList],
+        ['/citizen/map', 'Map', Map],
+      ],
+    },
+    {
+      group: 'Account',
+      items: [
+        ['/citizen/notifications', 'Notifications', Bell],
+        ['/citizen/profile', 'Profile', User],
+      ],
+    },
   ],
   team: [
-    ['/team', 'Task Queue', LayoutDashboard, true],
-    ['/team/tasks', 'Active Assignments', ListChecks],
-    ['/team/map', 'Field Map', Map],
-    ['/team/history', 'Completed Tasks', History],
-    ['/team/notifications', 'Notifications', Bell],
-    ['/team/profile', 'Crew Profile', User],
+    {
+      group: 'Field Operations',
+      items: [
+        ['/team', 'Dashboard', LayoutDashboard, true],
+        ['/team/tasks', 'Assigned Tasks', ListChecks],
+        ['/team/history', 'Completed History', History],
+        ['/team/map', 'Map', Map],
+      ],
+    },
+    {
+      group: 'Account',
+      items: [
+        ['/team/notifications', 'Notifications', Bell],
+        ['/team/profile', 'Profile', User],
+      ],
+    },
   ],
+};
+
+const ROUTE_META = {
+  '/admin': ['Overview', 'Municipal operations summary and live metrics'],
+  '/admin/complaints': ['Complaints', 'Review, prioritize, and dispatch reports'],
+  '/admin/map': ['Live Map', 'Geospatial distribution of city incidents'],
+  '/admin/analytics': ['Analytics', 'Category breakdown, trends, and crew efficiency'],
+  '/admin/citizens': ['Manage Citizens', 'Registered citizen accounts and status'],
+  '/admin/teams': ['Manage Teams', 'Collection fleets, zones, and availability'],
+  '/admin/categories': ['Waste Categories', 'Incident classification rules and state'],
+  '/admin/notifications': ['Notifications', 'Recent operational alerts and updates'],
+  '/admin/profile': ['Profile', 'Personal details and account preferences'],
+
+  '/citizen': ['Dashboard', 'Your waste reporting activity and updates'],
+  '/citizen/submit': ['Report Waste', 'Submit incident details, coordinates, and photo'],
+  '/citizen/complaints': ['My Complaints', 'Track your submitted reports and progress'],
+  '/citizen/map': ['Map', 'Map view of your reported waste incidents'],
+  '/citizen/notifications': ['Notifications', 'Updates on your incident submissions'],
+  '/citizen/profile': ['Profile', 'Manage contact and address details'],
+
+  '/team': ['Dashboard', 'Active field dispatch summary and priorities'],
+  '/team/tasks': ['Assigned Tasks', 'Open collection orders assigned to your crew'],
+  '/team/history': ['Completed History', 'Archive of resolved field work orders'],
+  '/team/map': ['Map', 'Geospatial view of assigned cleanup sites'],
+  '/team/notifications': ['Notifications', 'Dispatch alerts and status updates'],
+  '/team/profile': ['Profile', 'Crew leader contact and zone settings'],
 };
 
 const ROLE_BADGE = {
-  citizen: { label: 'Citizen', color: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-  admin: { label: 'Administrator', color: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
-  team: { label: 'Collection Crew', color: 'bg-amber-100 text-amber-800 border-amber-200' },
+  citizen: { label: 'Citizen', cls: 'bg-[#10B981]/10 text-[#34D399] border-[#10B981]/25' },
+  admin: { label: 'Administrator', cls: 'bg-sky-500/10 text-sky-300 border-sky-500/25' },
+  team: { label: 'Collection Crew', cls: 'bg-[#F59E0B]/10 text-amber-300 border-[#F59E0B]/25' },
 };
+
+function resolveMeta(pathname, role) {
+  if (ROUTE_META[pathname]) return ROUTE_META[pathname];
+  if (pathname.includes('/complaints/') || pathname.includes('/tasks/')) {
+    return ['Incident Details', 'Full timeline, location map, and status controls'];
+  }
+  return ROLE_BADGE[role]?.label ? [`${ROLE_BADGE[role].label} Portal`, 'Smart Waste Management System'] : ['Dashboard', ''];
+}
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
-  const [open, setOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
   const nav = useNavigate();
+  const { pathname } = useLocation();
+
   const base = '/' + user.role;
+  const groups = NAV_GROUPS[user.role] || [];
+  const [pageTitle, pageDesc] = resolveMeta(pathname, user.role);
+  const badge = ROLE_BADGE[user.role] || ROLE_BADGE.citizen;
+  const initials = (user.name || 'U')
+    .split(' ')
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
 
-  const links = (
-    <nav className="flex-1 space-y-1 px-3 py-2" aria-label="Main Navigation">
-      <div className="mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-emerald-300/70">
-        Navigation
+  useEffect(() => {
+    const onOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
+
+  const renderSidebar = (isCollapsed = false) => (
+    <div className="flex h-full flex-col bg-[#101614] text-[#F3F7F4] select-none">
+      {/* Brand header */}
+      <div
+        className={`flex h-16 shrink-0 items-center border-b border-[#26352D] ${
+          isCollapsed ? 'justify-center px-2' : 'justify-between px-4'
+        }`}
+      >
+        <Link to={base} className="flex items-center gap-2.5 min-w-0" onClick={() => setMobileOpen(false)}>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#10B981]/30 bg-[#10B981]/15 text-[#10B981]">
+            <Recycle className="h-5 w-5" />
+          </div>
+          {!isCollapsed && (
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-bold tracking-tight text-[#F3F7F4]">SWMS</span>
+                <span className="rounded bg-[#1B2520] border border-[#26352D] px-1.5 py-0.2 text-[10px] font-medium text-[#34D399]">
+                  OPS
+                </span>
+              </div>
+              <p className="truncate text-[11px] text-[#9CAFA4]">Smart Waste Management</p>
+            </div>
+          )}
+        </Link>
       </div>
-      {NAV[user.role].map(([to, label, Icon, end]) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={end}
-          onClick={() => setOpen(false)}
-          className={({ isActive }) =>
-            `group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
-              isActive
-                ? 'bg-emerald-900/80 text-white shadow-xs border-l-3 border-emerald-400 pl-2.5'
-                : 'text-emerald-100/80 hover:bg-emerald-900/40 hover:text-white'
-            }`
-          }
+
+      {/* Navigation groups */}
+      <nav className="flex-1 overflow-y-auto px-2.5 py-4 space-y-5" aria-label="Sidebar Navigation">
+        {groups.map((grp) => (
+          <div key={grp.group} className="space-y-1">
+            {!isCollapsed && (
+              <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#9CAFA4]/65">
+                {grp.group}
+              </div>
+            )}
+            {grp.items.map(([to, label, Icon, end]) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                title={isCollapsed ? label : undefined}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  `group relative flex items-center rounded-lg text-[13px] font-medium transition-colors ${
+                    isCollapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2'
+                  } ${
+                    isActive
+                      ? 'bg-[#10B981]/12 text-[#34D399] border border-[#10B981]/25'
+                      : 'text-[#9CAFA4] border border-transparent hover:bg-[#1B2520] hover:text-[#F3F7F4]'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && !isCollapsed && (
+                      <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[#10B981]" />
+                    )}
+                    <Icon
+                      className={`h-4 w-4 shrink-0 transition-colors ${
+                        isActive ? 'text-[#10B981]' : 'text-[#9CAFA4] group-hover:text-[#F3F7F4]'
+                      }`}
+                    />
+                    {!isCollapsed && <span className="truncate">{label}</span>}
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </nav>
+
+      {/* Bottom user profile & logout */}
+      <div className="border-t border-[#26352D] p-2.5 space-y-2 bg-[#0E1412]">
+        <Link
+          to={`${base}/profile`}
+          onClick={() => setMobileOpen(false)}
+          title={isCollapsed ? `${user.name} (${user.email})` : undefined}
+          className={`flex items-center rounded-lg border border-[#26352D]/80 bg-[#151D19] hover:border-[#34493E] transition-colors ${
+            isCollapsed ? 'justify-center p-2' : 'gap-2.5 px-2.5 py-2'
+          }`}
         >
-          <Icon className="h-4 w-4 shrink-0 transition-colors group-hover:text-emerald-300" />
-          <span>{label}</span>
-        </NavLink>
-      ))}
-    </nav>
-  );
-
-  const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#0f2e1b] text-white">
-      {/* Brand Header */}
-      <div className="flex items-center gap-3 border-b border-emerald-950/60 px-5 py-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 shadow-md border border-emerald-500/30">
-          <Recycle className="h-5 w-5 text-white" />
-        </div>
-        <div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-base font-extrabold tracking-tight text-white">SWMS</span>
-            <span className="rounded-md bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300 uppercase tracking-wider">PRO</span>
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#10B981]/15 border border-[#10B981]/30 text-xs font-semibold text-[#34D399]">
+            {initials}
           </div>
-          <p className="text-[11px] font-medium text-emerald-200/60 leading-tight">Smart Waste Management</p>
-        </div>
-      </div>
+          {!isCollapsed && (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-[#F3F7F4]">{user.name}</p>
+              <p className="truncate text-[11px] text-[#9CAFA4]">{user.email}</p>
+            </div>
+          )}
+        </Link>
 
-      {/* Nav items */}
-      <div className="flex-1 overflow-y-auto py-3">{links}</div>
-
-      {/* User info & Logout footer */}
-      <div className="border-t border-emerald-950/60 p-3 bg-[#0b2415]">
-        <div className="mb-2 flex items-center gap-3 rounded-lg px-3 py-2 bg-emerald-950/40 border border-emerald-900/40">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-xs font-bold text-white uppercase shadow-xs">
-            {user.name ? user.name[0] : 'U'}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold text-white leading-tight">{user.name}</p>
-            <p className="truncate text-[10px] text-emerald-300/80">{user.email}</p>
-          </div>
-        </div>
         <button
           onClick={() => {
             logout();
             nav('/login');
           }}
-          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-emerald-200/80 hover:bg-rose-950/40 hover:text-rose-300 transition-colors"
+          title={isCollapsed ? 'Sign out' : undefined}
+          className={`flex w-full items-center rounded-lg text-xs font-medium text-[#9CAFA4] hover:bg-[#EF4444]/10 hover:text-red-300 transition-colors ${
+            isCollapsed ? 'justify-center py-2' : 'gap-2.5 px-3 py-2'
+          }`}
         >
-          <LogOut className="h-4 w-4" />
-          <span>Sign out</span>
+          <LogOut className="h-4 w-4 shrink-0" />
+          {!isCollapsed && <span>Sign out</span>}
         </button>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 lg:pl-64 flex flex-col">
-      {/* Desktop Persistent Sidebar */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-emerald-950/40 shadow-lg lg:block z-30">
-        {sidebarContent}
+    <div className={`min-h-screen bg-[#0B0F0E] flex flex-col transition-all duration-200 ${collapsed ? 'lg:pl-[72px]' : 'lg:pl-64'}`}>
+      {/* Desktop fixed left sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 hidden border-r border-[#26352D] lg:block transition-all duration-200 ${
+          collapsed ? 'w-[72px]' : 'w-64'
+        }`}
+      >
+        {renderSidebar(collapsed)}
       </aside>
 
-      {/* Mobile Drawer */}
-      {open && (
+      {/* Mobile navigation drawer */}
+      {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" onClick={() => setOpen(false)} />
-          <div className="fixed inset-y-0 left-0 w-64 shadow-2xl animate-in slide-in-from-left duration-200">
-            {sidebarContent}
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+          <div className="fixed inset-y-0 left-0 w-64 border-r border-[#26352D] shadow-card-hover">
+            <button
+              onClick={() => setMobileOpen(false)}
+              className="absolute right-3 top-4 z-10 rounded-lg p-1.5 text-[#9CAFA4] hover:bg-[#1B2520] hover:text-[#F3F7F4]"
+              aria-label="Close sidebar"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            {renderSidebar(false)}
           </div>
         </div>
       )}
 
       {/* Top Header */}
-      <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm sm:px-6 shadow-xs">
-        <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[#26352D] bg-[#0B0F0E]/90 px-4 backdrop-blur-md sm:px-6">
+        <div className="flex items-center gap-3 min-w-0">
           <button
-            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 lg:hidden"
-            onClick={() => setOpen(!open)}
-            aria-label="Toggle navigation menu"
+            className="rounded-lg border border-[#26352D] bg-[#151D19] p-2 text-[#9CAFA4] hover:bg-[#1B2520] hover:text-[#F3F7F4] lg:hidden"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open navigation menu"
           >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            <Menu className="h-4 w-4" />
           </button>
-          <div className="hidden sm:flex items-center gap-2">
-            <span className="flex h-2 w-2 rounded-full bg-emerald-500 ring-4 ring-emerald-100" />
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              {ROLE_BADGE[user.role]?.label || 'User'} Console
-            </span>
+
+          <button
+            className="hidden lg:inline-flex rounded-lg border border-[#26352D] bg-[#151D19] p-1.5 text-[#9CAFA4] hover:bg-[#1B2520] hover:text-[#F3F7F4] transition-colors"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          </button>
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs text-[#9CAFA4]">
+              <Link to={base} className="hover:text-[#F3F7F4] transition-colors capitalize">
+                {user.role}
+              </Link>
+              <ChevronRight className="h-3 w-3 text-[#9CAFA4]/60 shrink-0" />
+              <span className="font-medium text-[#F3F7F4] truncate">{pageTitle}</span>
+            </div>
+            {pageDesc && (
+              <p className="hidden md:block text-[11px] text-[#9CAFA4] truncate">{pageDesc}</p>
+            )}
           </div>
         </div>
 
-        {/* Header Right Actions */}
-        <div className="flex items-center gap-3">
-          <div className="hidden md:flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-600 font-medium">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-            <span>Secure Operations Portal</span>
-          </div>
+        {/* Right Header Controls */}
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <span className={`hidden sm:inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${badge.cls}`}>
+            {badge.label}
+          </span>
 
           <NotificationDropdown base={base} />
 
-          <div className="h-5 w-px bg-slate-200" />
+          <div className="h-5 w-px bg-[#26352D]" />
 
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-800 text-xs font-bold text-white shadow-xs">
-              {user.name ? user.name[0] : 'U'}
-            </div>
-            <div className="hidden text-left text-xs leading-tight sm:block">
-              <p className="font-bold text-slate-800">{user.name}</p>
-              <span className={`inline-block mt-0.5 rounded px-1.5 py-0.2 text-[10px] font-semibold border ${ROLE_BADGE[user.role]?.color}`}>
-                {ROLE_BADGE[user.role]?.label}
+          {/* User Profile Dropdown */}
+          <div className="relative" ref={menuRef}>
+            <button
+              onClick={() => setMenuOpen((o) => !o)}
+              className="flex items-center gap-2 rounded-lg border border-[#26352D] bg-[#151D19] px-2 py-1.5 hover:bg-[#1B2520] hover:border-[#34493E] transition-colors"
+              aria-expanded={menuOpen}
+              aria-label="Open profile menu"
+            >
+              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#10B981]/15 text-[11px] font-semibold text-[#34D399]">
+                {initials}
+              </div>
+              <span className="hidden sm:block max-w-[120px] truncate text-xs font-medium text-[#F3F7F4]">
+                {user.name}
               </span>
-            </div>
+              <ChevronDown className="h-3.5 w-3.5 text-[#9CAFA4]" />
+            </button>
+
+            {menuOpen && (
+              <div className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-xl border border-[#26352D] bg-[#151D19] shadow-card-hover py-1">
+                <div className="border-b border-[#26352D] px-3.5 py-2.5">
+                  <p className="truncate text-xs font-semibold text-[#F3F7F4]">{user.name}</p>
+                  <p className="truncate text-[11px] text-[#9CAFA4]">{user.email}</p>
+                </div>
+                <Link
+                  to={`${base}/profile`}
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#F3F7F4] hover:bg-[#1B2520] transition-colors"
+                >
+                  <User className="h-3.5 w-3.5 text-[#9CAFA4]" />
+                  Profile Settings
+                </Link>
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    logout();
+                    nav('/login');
+                  }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs text-red-300 hover:bg-[#EF4444]/10 transition-colors"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign out
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Main Content Area */}
+      {/* Main Content Container */}
       <main className="flex-1 mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8 space-y-6">
         <Outlet />
       </main>

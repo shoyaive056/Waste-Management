@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate } from 'react-router-dom';
-import { Camera, Crosshair, MapPin, Sparkles, UploadCloud, X } from 'lucide-react';
+import { Camera, Crosshair, MapPin, Sparkles, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { suggestPriority } from '../../utils/priority';
@@ -11,28 +11,36 @@ import MapView from '../../components/MapView';
 import { Card, ErrorBox, Field, PriorityBadge, useToast } from '../../components/ui';
 
 const schema = z.object({
-  title: z.string().min(5, 'Use at least 5 characters').max(100),
-  description: z.string().min(20, 'Describe the problem in at least 20 characters'),
+  title: z.string().min(5, 'Use at least 5 characters').max(100, 'Maximum 100 characters'),
+  description: z.string().min(20, 'Describe the problem in at least 20 characters').max(2000, 'Maximum 2000 characters'),
   categoryId: z.string().min(1, 'Choose a category'),
   severity: z.enum(['low', 'medium', 'high']),
-  address: z.string().min(5, 'Enter the address or nearest landmark'),
-  contact: z.string().min(7, 'Enter a phone number we can reach'),
+  address: z.string().min(5, 'Enter the address or nearest landmark').max(200),
+  contact: z.string().min(7, 'Enter a phone number we can reach').max(30),
 });
 
-// Resize the selected image before sending so the FormData payload stays small.
-// httpApi.createComplaint converts the resulting data URL back to a Blob for Multer.
+// Resize selected image before uploading via FormData.
 const toDataUrl = (file) =>
-  new Promise((res) => {
+  new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const s = Math.min(1, 800 / img.width);
-      const c = document.createElement('canvas');
-      c.width = img.width * s;
-      c.height = img.height * s;
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      res(c.toDataURL('image/jpeg', 0.7));
+      try {
+        const s = Math.min(1, 800 / img.width);
+        const c = document.createElement('canvas');
+        c.width = img.width * s;
+        c.height = img.height * s;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', 0.75));
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     };
-    img.src = URL.createObjectURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      rej(new Error('Could not read the selected image file.'));
+    };
+    img.src = url;
   });
 
 export default function SubmitComplaint() {
@@ -57,11 +65,14 @@ export default function SubmitComplaint() {
   });
 
   useEffect(() => {
-    api.categories().then((c) => setCats(c.filter((x) => x.active)));
+    api
+      .categories()
+      .then((c) => setCats(c.filter((x) => x.active)))
+      .catch((e) => setErr(e.message || 'Unable to load waste categories.'));
   }, []);
 
   const w = watch();
-  const cat = cats.find((c) => c.id === w.categoryId);
+  const cat = cats.find((c) => String(c.id) === String(w.categoryId));
   const suggestion = useMemo(
     () =>
       cat
@@ -76,7 +87,7 @@ export default function SubmitComplaint() {
 
   const locate = () => {
     if (!navigator.geolocation) {
-      return setGeoMsg('Your browser does not support geolocation. Please click on the map to set the location.');
+      return setGeoMsg('Geolocation is unsupported in this browser. Click on the map to place a pin.');
     }
     navigator.geolocation.getCurrentPosition(
       (p) => {
@@ -84,7 +95,7 @@ export default function SubmitComplaint() {
         setGeoMsg('');
       },
       () => {
-        setGeoMsg('Location permission was denied. Please click on the map to select the spot.');
+        setGeoMsg('Location permission denied. Click anywhere on the map to mark the location.');
       }
     );
   };
@@ -93,23 +104,27 @@ export default function SubmitComplaint() {
     const f = e.target.files[0];
     if (!f) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) {
-      return setErr('Photo must be a JPG, PNG or WebP image.');
+      return setErr('Photo must be a JPG, PNG, or WebP image.');
     }
     if (f.size > 5 * 1024 * 1024) {
       return setErr('Photo must be smaller than 5 MB.');
     }
-    setErr('');
-    setPhoto(await toDataUrl(f));
+    try {
+      setErr('');
+      setPhoto(await toDataUrl(f));
+    } catch (ex) {
+      setErr(ex.message);
+    }
   };
 
   const submit = async (d) => {
     if (!pos) {
-      return setErr('Please specify the waste location: click "Detect my location" or pin it on the map.');
+      return setErr('Please specify the incident location using "Detect Location" or by clicking on the map.');
     }
     try {
       setErr('');
       const c = await api.createComplaint({ ...d, ...pos, photo });
-      toast(`Incident report ${c.id} created successfully`);
+      toast(`Incident report ${c.id} submitted`);
       nav(`/citizen/complaints/${c.id}`);
     } catch (e) {
       setErr(e.message);
@@ -118,39 +133,37 @@ export default function SubmitComplaint() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          Report a Waste Incident
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Submit details and coordinates of municipal waste, overflowing bins, or dumping hazards for dispatch review.
+      <div className="border-b border-[#26352D] pb-5">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#F3F7F4]">Report Waste Incident</h1>
+        <p className="mt-1 text-xs sm:text-sm text-[#9CAFA4]">
+          Provide location coordinates, description, and optional photographic evidence for dispatch review.
         </p>
       </div>
 
       <form className="grid gap-6 lg:grid-cols-2" onSubmit={handleSubmit(submit)} noValidate>
-        {/* Left Column: Problem Details */}
+        {/* Left: Details */}
         <Card title="Incident Details">
           <div className="space-y-4">
             <Field label="Incident Title" error={errors.title?.message}>
               <input
                 className="input"
                 {...register('title')}
-                placeholder="e.g., Overflowing dumpster near community market"
+                placeholder="e.g., Overflowing bin near community market"
               />
             </Field>
 
-            <Field label="Detailed Description" error={errors.description?.message}>
+            <Field label="Description" error={errors.description?.message}>
               <textarea
                 className="input min-h-28 leading-relaxed"
                 {...register('description')}
-                placeholder="Describe the type of waste, environmental hazards, obstruction of traffic, or odors..."
+                placeholder="Describe waste volume, hazard type, traffic obstruction, or odor…"
               />
             </Field>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Waste Category" error={errors.categoryId?.message}>
                 <select className="input" {...register('categoryId')}>
-                  <option value="">Select category...</option>
+                  <option value="">Select category…</option>
                   {cats.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -161,43 +174,38 @@ export default function SubmitComplaint() {
 
               <Field label="Reported Severity">
                 <select className="input" {...register('severity')}>
-                  <option value="low">Minor (Regular cleanup)</option>
-                  <option value="medium">Moderate (Significant buildup)</option>
-                  <option value="high">Severe (Hazardous / Overflowing)</option>
+                  <option value="low">Low — Minor buildup</option>
+                  <option value="medium">Medium — Moderate accumulation</option>
+                  <option value="high">High — Urgent / Hazardous</option>
                 </select>
               </Field>
             </div>
 
-            {/* Smart Priority Suggestion Box */}
             {suggestion && (
-              <div className="rounded-xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50/70 to-teal-50/40 p-3.5 text-sm transition">
+              <div className="rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3.5 text-xs space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 font-semibold text-emerald-900">
-                    <Sparkles className="h-4 w-4 text-emerald-600" />
-                    <span>Algorithmic Priority Evaluation:</span>
+                  <div className="flex items-center gap-1.5 font-semibold text-[#34D399]">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Suggested Priority</span>
                   </div>
                   <PriorityBadge priority={suggestion.priority} />
                 </div>
-                <p className="mt-1.5 text-xs text-emerald-800/80">
-                  {suggestion.reasons.join(' · ') || 'Evaluated based on selected category & severity parameters'}. Operations dispatch will review before final dispatch.
+                <p className="text-[#9CAFA4]">
+                  {suggestion.reasons.join(' · ') || 'Based on selected category and severity'}. Operations dispatch confirms final priority.
                 </p>
               </div>
             )}
 
             {/* Photo Upload */}
             <div className="space-y-2">
-              <label className="label">Incident Photo (Optional)</label>
+              <label className="label">Site Photo (Optional)</label>
               {!photo ? (
-                <label className="relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-6 text-center cursor-pointer hover:border-emerald-500 hover:bg-emerald-50/30 transition group">
-                  <div className="rounded-full bg-white p-3 text-slate-500 shadow-xs group-hover:text-emerald-600 transition">
-                    <Camera className="h-6 w-6" />
+                <label className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#26352D] bg-[#101614] p-6 text-center cursor-pointer hover:border-[#10B981]/60 hover:bg-[#1B2520]/60 transition-colors group">
+                  <div className="rounded-lg border border-[#26352D] bg-[#151D19] p-2.5 text-[#9CAFA4] group-hover:text-[#34D399] transition-colors">
+                    <Camera className="h-5 w-5" />
                   </div>
-                  <div className="mt-2 text-xs font-semibold text-slate-700">
-                    Click or drag photo to upload
-                  </div>
-                  <p className="text-[11px] text-slate-600 mt-0.5">
-                    JPG, PNG, WebP up to 5 MB
-                  </p>
+                  <div className="mt-2.5 text-xs font-medium text-[#F3F7F4]">Click to attach photo</div>
+                  <p className="text-[11px] text-[#9CAFA4] mt-0.5">JPG, PNG, or WebP up to 5 MB</p>
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
@@ -206,17 +214,18 @@ export default function SubmitComplaint() {
                   />
                 </label>
               ) : (
-                <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                <div className="relative overflow-hidden rounded-xl border border-[#26352D] bg-[#101614]">
                   <img
                     src={photo}
-                    alt="Incident location preview"
-                    className="max-h-56 w-full object-cover"
+                    alt="Incident preview"
+                    className="max-h-56 w-full object-contain"
                   />
                   <button
                     type="button"
                     onClick={() => setPhoto(null)}
-                    className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-slate-900/70 text-white shadow-sm hover:bg-slate-900 transition"
+                    className="absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-lg border border-[#26352D] bg-[#0B0F0E]/90 text-[#F3F7F4] hover:bg-[#EF4444] transition-colors"
                     title="Remove photo"
+                    aria-label="Remove photo"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -226,83 +235,62 @@ export default function SubmitComplaint() {
           </div>
         </Card>
 
-        {/* Right Column: Location & Contact */}
-        <Card title="Incident Location & Coordinates">
+        {/* Right: Location */}
+        <Card title="Location & Contact">
           <div className="space-y-4">
             <Field label="Address / Nearest Landmark" error={errors.address?.message}>
               <input
                 className="input"
                 {...register('address')}
-                placeholder="e.g., Road 14, Sector 7, opposite Central Park gate"
+                placeholder="Street name, junction, or nearby landmark"
               />
             </Field>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <button
-                type="button"
-                className="btn-outline text-xs"
-                onClick={locate}
-              >
-                <Crosshair className="h-4 w-4 text-emerald-600" />
-                <span>Detect My Location</span>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button type="button" className="btn-outline text-xs py-1.5 px-3" onClick={locate}>
+                <Crosshair className="h-3.5 w-3.5 text-[#10B981]" />
+                Detect Location
               </button>
 
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
-                <MapPin className="h-3.5 w-3.5 text-emerald-600" />
+              <div className="inline-flex items-center gap-1.5 text-xs text-[#9CAFA4]">
+                <MapPin className="h-3.5 w-3.5 text-[#10B981]" />
                 {pos ? (
-                  <span className="font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                  <span className="font-mono text-[#34D399] bg-[#10B981]/10 px-2 py-0.5 rounded border border-[#10B981]/25">
                     {pos.lat}, {pos.lng}
                   </span>
                 ) : (
-                  <span>Click anywhere on map to drop pin</span>
+                  <span>Click anywhere on map to place pin</span>
                 )}
               </div>
             </div>
 
             {geoMsg && (
-              <p className="rounded-lg bg-amber-50 p-2 text-xs font-medium text-amber-800 border border-amber-200">
+              <p className="rounded-lg border border-[#F59E0B]/30 bg-[#F59E0B]/10 p-2.5 text-xs text-amber-200">
                 {geoMsg}
               </p>
             )}
 
-            <div className="overflow-hidden rounded-xl border border-slate-200">
-              <MapView picked={pos} onPick={setPos} height={300} />
-            </div>
+            <MapView picked={pos} onPick={setPos} height={300} />
 
             <Field label="Callback Phone Number" error={errors.contact?.message}>
               <input
                 className="input"
                 {...register('contact')}
-                placeholder="e.g., +880 1711 000000"
+                placeholder="+224 6xx xx xx xx"
               />
             </Field>
           </div>
         </Card>
 
-        {/* Submission Bottom Bar */}
-        <div className="lg:col-span-2 space-y-4 pt-2">
+        {/* Footer Submit Bar */}
+        <div className="lg:col-span-2 space-y-4 pt-1">
           <ErrorBox message={err} />
           <div className="flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={() => nav('/citizen')}
-              className="btn-outline"
-            >
+            <button type="button" onClick={() => nav('/citizen')} className="btn-outline">
               Cancel
             </button>
-            <button
-              type="submit"
-              className="btn-primary min-w-40 py-2.5"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-                  Submitting Report...
-                </span>
-              ) : (
-                'Submit Incident Report'
-              )}
+            <button type="submit" className="btn-primary min-w-44 py-2.5" disabled={isSubmitting}>
+              {isSubmitting ? 'Submitting…' : 'Submit Incident Report'}
             </button>
           </div>
         </div>

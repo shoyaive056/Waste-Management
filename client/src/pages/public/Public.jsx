@@ -5,10 +5,8 @@ import {
   BarChart3,
   Camera,
   CheckCircle2,
-  Clock,
   Layers,
   MapPin,
-  Recycle,
   Shield,
   Truck,
   Users,
@@ -20,106 +18,116 @@ export function Landing() {
     {
       icon: Camera,
       title: 'Geotagged Incident Reporting',
-      description: 'Citizens submit real-time reports with photo evidence, GPS coordinates, and severity indicators directly from any mobile device.',
+      description:
+        'Citizens submit structured waste reports with photographic evidence, GPS coordinates, and severity indicators.',
     },
     {
       icon: MapPin,
-      title: 'Live Geospatial Operations Map',
-      description: 'Municipal supervisors monitor city-wide waste hotspots on a unified OpenStreetMap layer with dynamic priority color coding.',
+      title: 'Geospatial Operations Map',
+      description:
+        'Supervisors and field teams view live municipal hotspots plotted on a dark geospatial layer prioritized by urgency.',
     },
     {
       icon: Truck,
-      title: 'Intelligent Crew Dispatch',
-      description: 'Automated and manual task assignment routes field collection crews based on geographic service zones and availability.',
+      title: 'Zone-Based Crew Dispatch',
+      description:
+        'Administrative dispatchers assign active reports to available collection teams with real-time assignment tracking.',
     },
     {
       icon: BarChart3,
-      title: 'Operational Reporting & Analytics',
-      description: 'Comprehensive operational dashboards track average turnaround time, resolution rates, and monthly collection throughput.',
+      title: 'Analytics & Audit Trail',
+      description:
+        'Track status transitions, category distribution, monthly inflow versus resolution, and collection fleet performance.',
     },
   ];
 
   const workflowSteps = [
-    { num: '01', title: 'Citizen Report', desc: 'Citizen pins waste location, attaches photo, and selects category.' },
-    { num: '02', title: 'Triage & Verification', desc: 'System calculates recommended priority; administrative review approves incident.' },
-    { num: '03', title: 'Crew Allocation', desc: 'Dispatched to nearest available zone collection team with task notification.' },
-    { num: '04', title: 'Field Resolution', desc: 'Collection crew clears site, updates status in real-time, and logs completion.' },
+    { num: '01', title: 'Citizen Report', desc: 'Pin location on map, attach site image, and pick category.' },
+    { num: '02', title: 'Priority Triage', desc: 'Rule engine evaluates hazard weights and suggests priority.' },
+    { num: '03', title: 'Crew Dispatch', desc: 'Supervisor assigns incident to an available zone crew.' },
+    { num: '04', title: 'Site Resolution', desc: 'Team updates progress in the field and closes with remarks.' },
   ];
 
   return (
-    <div className="space-y-16 pb-16">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#0f2e1b] via-[#144227] to-[#165331] text-white">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#22c55e_1px,transparent_1px)] [background-size:16px_16px]" />
-        
-        <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-24">
+    <div className="space-y-20 pb-20">
+      {/* Hero */}
+      <section className="border-b border-[#26352D] bg-[#101614]/60">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
           <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-emerald-300 backdrop-blur-xs border border-white/10">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                Modern Municipal Waste Intelligence
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-3 py-1 text-xs font-medium text-[#34D399]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                Municipal Environmental Operations Platform
               </div>
-              
-              <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl leading-[1.15]">
-                Cleaner cities through transparent, data-driven waste operations.
+
+              <h1 className="text-3xl font-semibold tracking-tight text-[#F3F7F4] sm:text-5xl leading-[1.12]">
+                Structured civic waste management from report to resolution.
               </h1>
-              
-              <p className="max-w-xl text-base sm:text-lg text-emerald-100/90 leading-relaxed">
-                Connect citizens, administrative supervisors, and field collection crews in one unified operations platform. Report, triage, dispatch, and resolve urban waste incidents in real time.
+
+              <p className="max-w-xl text-sm sm:text-base text-[#9CAFA4] leading-relaxed">
+                Unify citizen incident reporting, administrative dispatch, and field collection execution in one fast, transparent operational workspace.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link to="/register" className="btn bg-white text-brand-900 font-bold hover:bg-emerald-50 shadow-md">
-                  Register as Citizen <ArrowRight className="h-4 w-4 ml-1 inline" />
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link to="/register" className="btn-primary px-5 py-2.5 text-sm">
+                  Create Citizen Account
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
-                <Link to="/login" className="btn bg-emerald-900/60 border border-emerald-500/30 text-white hover:bg-emerald-800/80">
-                  Staff & Citizen Portal
+                <Link to="/login" className="btn-outline px-5 py-2.5 text-sm">
+                  Sign in to Portal
                 </Link>
               </div>
 
-              <div className="grid grid-cols-3 gap-6 border-t border-emerald-800/60 pt-6">
+              <div className="grid grid-cols-3 gap-6 border-t border-[#26352D] pt-6">
                 <div>
-                  <p className="text-sm font-bold text-white">Geotagged</p>
-                  <p className="text-xs text-emerald-200/80 font-medium">Incident Reporting</p>
+                  <p className="text-sm font-semibold text-[#F3F7F4]">Geotagged</p>
+                  <p className="text-xs text-[#9CAFA4]">GPS Incident Intake</p>
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">Rule-Based</p>
-                  <p className="text-xs text-emerald-200/80 font-medium">Priority Triage</p>
+                  <p className="text-sm font-semibold text-[#F3F7F4]">Rule-Based</p>
+                  <p className="text-xs text-[#9CAFA4]">Priority Evaluation</p>
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">Real-Time</p>
-                  <p className="text-xs text-emerald-200/80 font-medium">Lifecycle Tracking</p>
+                  <p className="text-sm font-semibold text-[#F3F7F4]">Role-Scoped</p>
+                  <p className="text-xs text-[#9CAFA4]">Audit Lifecycle</p>
                 </div>
               </div>
             </div>
 
-            {/* Visual Lifecycle Card */}
+            {/* Lifecycle Preview Card */}
             <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-6 shadow-2xl backdrop-blur-md">
-                <div className="flex items-center justify-between pb-4 border-b border-white/10">
+              <div className="card p-5 bg-[#151D19] border-[#26352D]">
+                <div className="flex items-center justify-between pb-3.5 border-b border-[#26352D]">
                   <div className="flex items-center gap-2">
-                    <Layers className="h-4 w-4 text-emerald-400" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-200">Incident Lifecycle Flow</span>
+                    <Layers className="h-4 w-4 text-[#10B981]" />
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[#9CAFA4]">
+                      Incident Lifecycle
+                    </span>
                   </div>
-                  <span className="flex h-2 w-2 rounded-full bg-emerald-400" />
+                  <span className="text-[11px] font-mono text-[#34D399]">5 Stages</span>
                 </div>
-                
-                <div className="mt-5 space-y-3">
+
+                <div className="mt-4 space-y-2.5">
                   {[
-                    { label: 'Pending Verification', role: 'Citizen Submission', tone: 'bg-amber-500/20 text-amber-200 border-amber-400/30' },
-                    { label: 'Approved & Triaged', role: 'Operations Review', tone: 'bg-blue-500/20 text-blue-200 border-blue-400/30' },
-                    { label: 'Assigned to Zone Crew', role: 'Logistics Dispatch', tone: 'bg-indigo-500/20 text-indigo-200 border-indigo-400/30' },
-                    { label: 'Collection In Progress', role: 'Field Action', tone: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30' },
-                    { label: 'Verified & Resolved', role: 'Service Completed', tone: 'bg-green-500/20 text-green-200 border-green-400/30' },
+                    { label: 'Pending Review', role: 'Citizen', cls: 'text-[#FBBF24] bg-[#F59E0B]/10 border-[#F59E0B]/25' },
+                    { label: 'Approved & Triaged', role: 'Admin', cls: 'text-sky-300 bg-sky-500/10 border-sky-500/25' },
+                    { label: 'Assigned to Crew', role: 'Dispatch', cls: 'text-indigo-300 bg-indigo-500/10 border-indigo-500/25' },
+                    { label: 'Collection In Progress', role: 'Field Team', cls: 'text-[#34D399] bg-[#10B981]/10 border-[#10B981]/25' },
+                    { label: 'Resolved & Verified', role: 'Closed', cls: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' },
                   ].map((s, i) => (
-                    <div key={s.label} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-2.5">
+                    <div
+                      key={s.label}
+                      className="flex items-center justify-between rounded-lg border border-[#26352D] bg-[#1B2520]/70 px-3.5 py-2.5"
+                    >
                       <div className="flex items-center gap-3">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#101614] border border-[#26352D] text-[11px] font-mono text-[#9CAFA4]">
                           {i + 1}
                         </span>
-                        <span className="text-sm font-semibold text-white">{s.label}</span>
+                        <span className="text-xs font-medium text-[#F3F7F4]">{s.label}</span>
                       </div>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${s.tone}`}>{s.role}</span>
+                      <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full border ${s.cls}`}>
+                        {s.role}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -129,47 +137,47 @@ export function Landing() {
         </div>
       </section>
 
-      {/* Feature Grid */}
+      {/* Capabilities Grid */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto space-y-2 mb-12">
-          <p className="text-xs font-bold uppercase tracking-wider text-brand-800">Operational Excellence</p>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Engineered for Municipal Resilience and Transparency
+        <div className="max-w-2xl space-y-2 mb-10">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#10B981]">Platform Architecture</p>
+          <h2 className="text-2xl sm:text-3xl font-semibold text-[#F3F7F4] tracking-tight">
+            Built for clear accountability across every role
           </h2>
-          <p className="text-sm text-slate-500">
-            A comprehensive toolset for modern environmental management agencies, city authorities, and residents.
+          <p className="text-sm text-[#9CAFA4]">
+            Purpose-built tools for municipal administrators, field collection teams, and residents.
           </p>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {features.map((f) => (
-            <div key={f.title} className="card p-6 flex flex-col justify-between hover:shadow-card-hover transition-all group">
-              <div className="space-y-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 text-brand-800 border border-brand-100 group-hover:bg-brand-800 group-hover:text-white transition-colors">
-                  <f.icon className="h-6 w-6" />
-                </div>
-                <h3 className="font-bold text-base text-slate-900 leading-snug">{f.title}</h3>
-                <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">{f.description}</p>
+            <div key={f.title} className="card p-5 space-y-3 hover:border-[#34493E] transition-colors">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#10B981]/25 bg-[#10B981]/10 text-[#10B981]">
+                <f.icon className="h-5 w-5" />
               </div>
+              <h3 className="font-semibold text-sm text-[#F3F7F4]">{f.title}</h3>
+              <p className="text-xs text-[#9CAFA4] leading-relaxed">{f.description}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Workflow Section */}
+      {/* Workflow */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 sm:p-12 shadow-sm">
-          <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
-            <h2 className="text-2xl font-extrabold text-slate-900">How Incidents Move to Resolution</h2>
-            <p className="text-sm text-slate-500">A clear, automated four-stage pipeline ensuring zero lost requests.</p>
+        <div className="card p-6 sm:p-10">
+          <div className="max-w-xl mb-8 space-y-1.5">
+            <h2 className="text-xl sm:text-2xl font-semibold text-[#F3F7F4]">How Incidents Move to Resolution</h2>
+            <p className="text-xs sm:text-sm text-[#9CAFA4]">
+              Every transition is timestamped and recorded in a persistent audit timeline.
+            </p>
           </div>
 
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {workflowSteps.map((w) => (
-              <div key={w.num} className="space-y-2 relative">
-                <span className="text-3xl font-extrabold text-brand-700/30">{w.num}</span>
-                <h4 className="font-bold text-sm text-slate-900">{w.title}</h4>
-                <p className="text-xs text-slate-500 leading-relaxed">{w.desc}</p>
+              <div key={w.num} className="rounded-lg border border-[#26352D] bg-[#101614] p-4 space-y-2">
+                <span className="font-mono text-xs font-semibold text-[#34D399]">{w.num}</span>
+                <h4 className="font-semibold text-sm text-[#F3F7F4]">{w.title}</h4>
+                <p className="text-xs text-[#9CAFA4] leading-relaxed">{w.desc}</p>
               </div>
             ))}
           </div>
@@ -181,45 +189,45 @@ export function Landing() {
 
 export function About() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 space-y-8">
+    <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6 space-y-8">
       <div className="space-y-3">
-        <span className="inline-block rounded-md bg-brand-50 border border-brand-200 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-brand-800">
+        <span className="inline-block rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-3 py-1 text-xs font-medium text-[#34D399]">
           About The Platform
         </span>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-          Modernizing Municipal Environmental Operations
+        <h1 className="text-3xl font-semibold text-[#F3F7F4] tracking-tight">
+          Modernizing Municipal Waste Operations
         </h1>
-        <p className="text-base text-slate-600 leading-relaxed">
-          Urban waste management is one of the most critical public infrastructure challenges. The Smart Waste Management System (SWMS) provides a modern, cloud-native operational backbone connecting citizens, administrative supervisors, and field collection crews.
+        <p className="text-sm sm:text-base text-[#9CAFA4] leading-relaxed">
+          The Smart Waste Management System (SWMS) provides a unified digital operational backbone connecting residents, administrative dispatchers, and collection crews across the full incident lifecycle.
         </p>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="card p-5 space-y-2">
-          <div className="flex items-center gap-2 font-bold text-slate-900 text-sm">
-            <Shield className="h-4 w-4 text-brand-700" />
+          <div className="flex items-center gap-2 font-semibold text-[#F3F7F4] text-sm">
+            <Shield className="h-4 w-4 text-[#10B981]" />
             Accountability & Audit Trails
           </div>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            Every complaint transition—from submission to triage, crew assignment, and final disposal—is timestamped with full audit history and actor attribution.
+          <p className="text-xs text-[#9CAFA4] leading-relaxed">
+            Every complaint transition—from submission to triage, crew assignment, and disposal—is timestamped with actor attribution.
           </p>
         </div>
 
         <div className="card p-5 space-y-2">
-          <div className="flex items-center gap-2 font-bold text-slate-900 text-sm">
-            <Users className="h-4 w-4 text-brand-700" />
-            Citizen Empowerment
+          <div className="flex items-center gap-2 font-semibold text-[#F3F7F4] text-sm">
+            <Users className="h-4 w-4 text-[#10B981]" />
+            Role-Scoped Transparency
           </div>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            Residents receive real-time updates and notification alerts on their reports, fostering trust and civic collaboration with local authorities.
+          <p className="text-xs text-[#9CAFA4] leading-relaxed">
+            Citizens track real-time progress and alerts while staff coordinate internally through operational notes and zone queues.
           </p>
         </div>
       </div>
 
-      <div className="card p-6 bg-slate-50/50 border-slate-200 space-y-3">
-        <h3 className="font-bold text-slate-900 text-sm">Automated Severity & Priority Engine</h3>
-        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-          The system evaluates category hazard weights, user-reported severity levels, and environmental proximity indicators to suggest priority ratings (High, Medium, Low), empowering municipal dispatchers to prioritize urgent hazards such as hospital zones, blocked drainage, and market areas.
+      <div className="card p-5 bg-[#101614] space-y-2">
+        <h3 className="font-semibold text-[#F3F7F4] text-sm">Rule-Based Priority Triage</h3>
+        <p className="text-xs sm:text-sm text-[#9CAFA4] leading-relaxed">
+          SWMS evaluates waste category hazard weights, user-reported severity levels, and location urgency keywords to recommend High, Medium, or Low priority while preserving full manual supervisor override.
         </p>
       </div>
     </div>
@@ -231,31 +239,33 @@ export function Contact() {
   const [sent, setSent] = useState(false);
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-16 sm:px-6">
+    <div className="mx-auto max-w-xl px-4 py-14 sm:px-6">
       <div className="text-center space-y-2 mb-8">
-        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Contact the Municipal Office</h1>
-        <p className="text-sm text-slate-500">
-          Inquiries regarding municipal waste management operations, citizen requests, or platform technical support.
+        <h1 className="text-2xl sm:text-3xl font-semibold text-[#F3F7F4] tracking-tight">
+          Contact Municipal Support
+        </h1>
+        <p className="text-xs sm:text-sm text-[#9CAFA4]">
+          Reach out regarding municipal waste management inquiries or platform support.
         </p>
       </div>
 
       {sent ? (
-        <div className="card p-8 text-center space-y-3 bg-emerald-50/50 border-emerald-200">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">
-            <CheckCircle2 className="h-6 w-6" />
+        <div className="card p-8 text-center space-y-3 border-[#10B981]/30">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#10B981]/15 text-[#10B981]">
+            <CheckCircle2 className="h-5 w-5" />
           </div>
-          <h3 className="font-bold text-slate-900 text-lg">Message Sent</h3>
-          <p className="text-xs sm:text-sm text-slate-600 max-w-sm mx-auto">
-            Your message has been received and the office will reply to your email address.
+          <h3 className="font-semibold text-[#F3F7F4] text-base">Inquiry Recorded</h3>
+          <p className="text-xs sm:text-sm text-[#9CAFA4] max-w-sm mx-auto">
+            Thank you for reaching out. Your inquiry has been noted.
           </p>
         </div>
       ) : (
         <form
-          className="card p-6 sm:p-8 space-y-4"
+          className="card p-6 space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
             setSent(true);
-            toast('Message sent');
+            toast('Inquiry submitted');
           }}
         >
           <Field label="Full Name">
@@ -270,7 +280,7 @@ export function Contact() {
           <Field label="Message">
             <textarea className="input min-h-32" placeholder="Write your message here…" required />
           </Field>
-          <button className="btn-primary w-full">Send Message</button>
+          <button className="btn-primary w-full py-2.5">Send Message</button>
         </form>
       )}
     </div>

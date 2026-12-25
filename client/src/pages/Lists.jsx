@@ -4,54 +4,48 @@ import ComplaintsTable from '../components/ComplaintsTable';
 
 export const CitizenComplaints = () => (
   <div className="space-y-6">
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-5">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#26352D] pb-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          My Reported Incidents
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#F3F7F4]">My Complaints</h1>
+        <p className="mt-1 text-xs sm:text-sm text-[#9CAFA4]">
           Track resolution milestones and review active or past waste reports.
         </p>
       </div>
 
-      <Link to="/citizen/submit" className="btn-primary self-start sm:self-auto">
+      <Link to="/citizen/submit" className="btn-primary self-start sm:self-auto text-xs">
         <FilePlus2 className="h-4 w-4" />
-        <span>Report Waste</span>
+        Report Waste
       </Link>
     </div>
 
-    <ComplaintsTable title="Your Reported Incidents" base="/citizen/complaints" />
+    <ComplaintsTable title="Submitted Complaints" base="/citizen/complaints" />
   </div>
 );
 
 export const AdminComplaints = () => (
   <div className="space-y-6">
-    <div className="border-b border-slate-200/80 pb-5">
-      <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-        Incident Management Registry
-      </h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Review, triage, prioritize, and dispatch municipal waste collection incidents across all city sectors.
+    <div className="border-b border-[#26352D] pb-5">
+      <h1 className="text-2xl font-semibold tracking-tight text-[#F3F7F4]">Complaints</h1>
+      <p className="mt-1 text-xs sm:text-sm text-[#9CAFA4]">
+        Review, triage, prioritize, and dispatch waste collection complaints across all zones.
       </p>
     </div>
 
-    <ComplaintsTable title="Master Incident Log" base="/admin/complaints" exportable />
+    <ComplaintsTable title="All Complaints" base="/admin/complaints" exportable />
   </div>
 );
 
 export const TeamTasks = () => (
   <div className="space-y-6">
-    <div className="border-b border-slate-200/80 pb-5">
-      <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-        Assigned Field Tasks
-      </h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Active collection orders dispatched to your team requiring site arrival or cleanup completion.
+    <div className="border-b border-[#26352D] pb-5">
+      <h1 className="text-2xl font-semibold tracking-tight text-[#F3F7F4]">Assigned Tasks</h1>
+      <p className="mt-1 text-xs sm:text-sm text-[#9CAFA4]">
+        Active waste collection work orders currently assigned to your team.
       </p>
     </div>
 
     <ComplaintsTable
-      title="Active Work Orders"
+      title="Open Work Orders"
       base="/team/tasks"
       fixed={{ statusIn: ['Assigned', 'In Progress'] }}
     />
@@ -60,17 +54,15 @@ export const TeamTasks = () => (
 
 export const TeamHistory = () => (
   <div className="space-y-6">
-    <div className="border-b border-slate-200/80 pb-5">
-      <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-        Task Completion History
-      </h1>
-      <p className="mt-1 text-sm text-slate-600">
-        Archive of successfully resolved and verified municipal waste collection tasks.
+    <div className="border-b border-[#26352D] pb-5">
+      <h1 className="text-2xl font-semibold tracking-tight text-[#F3F7F4]">Completed History</h1>
+      <p className="mt-1 text-xs sm:text-sm text-[#9CAFA4]">
+        Archive of resolved and verified collection tasks completed by your crew.
       </p>
     </div>
 
     <ComplaintsTable
-      title="Resolved Work Orders"
+      title="Resolved Tasks"
       base="/team/tasks"
       fixed={{ statusIn: ['Resolved'] }}
     />

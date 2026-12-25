@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, Filter, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
+import { Download, SlidersHorizontal } from 'lucide-react';
 import { api, STATUSES } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import {
   Card,
   DataTable,
   EmptyState,
+  ErrorBox,
   Pagination,
   PriorityBadge,
   SearchBar,
@@ -33,6 +34,7 @@ export default function ComplaintsTable({ title, base, fixed = {}, exportable, h
     page: 1,
   });
   const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
   const [cats, setCats] = useState([]);
   const [teams, setTeams] = useState([]);
   const [filterExpanded, setFilterExpanded] = useState(false);
@@ -40,15 +42,24 @@ export default function ComplaintsTable({ title, base, fixed = {}, exportable, h
   const set = (k, v) => setF((s) => ({ ...s, [k]: v, page: k === 'page' ? v : 1 }));
 
   useEffect(() => {
-    api.categories().then(setCats);
-    if (user.role === 'admin') api.teams().then(setTeams);
+    api.categories().then(setCats).catch(() => {});
+    if (user.role === 'admin') api.teams().then(setTeams).catch(() => {});
   }, [user.role]);
 
-  useEffect(() => {
+  const fixedKey = JSON.stringify(fixed);
+  const load = useCallback(() => {
+    setErr('');
     setData(null);
-    api.complaints({ ...f, ...fixed, pageSize: compact ? 5 : 8 }).then(setData);
+    api
+      .complaints({ ...f, ...fixed, pageSize: compact ? 5 : 8 })
+      .then(setData)
+      .catch((e) => setErr(e.message || 'Failed to load incidents.'));
     // eslint-disable-next-line
-  }, [f]);
+  }, [f, fixedKey, compact]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const exportCsv = async () => {
     try {
@@ -82,20 +93,20 @@ export default function ComplaintsTable({ title, base, fixed = {}, exportable, h
   const cols = [
     {
       key: 'id',
-      label: 'Incident ID',
+      label: 'ID',
       render: (c) => (
-        <span className="font-mono text-xs font-bold text-brand-800 bg-brand-50/60 px-2 py-0.5 rounded border border-brand-200/60">
+        <span className="font-mono text-xs font-medium text-[#34D399] bg-[#10B981]/10 px-2 py-0.5 rounded border border-[#10B981]/20">
           {c.id}
         </span>
       ),
     },
     {
       key: 'title',
-      label: 'Title & Summary',
+      label: 'Incident',
       render: (c) => (
         <div className="max-w-[240px]">
-          <p className="font-semibold text-slate-900 truncate leading-snug">{c.title}</p>
-          <p className="text-[11px] text-slate-500 truncate">{c.categoryName}</p>
+          <p className="font-medium text-[#F3F7F4] truncate leading-snug">{c.title}</p>
+          <p className="text-[11px] text-[#9CAFA4] truncate">{c.categoryName}</p>
         </div>
       ),
     },
@@ -103,20 +114,20 @@ export default function ComplaintsTable({ title, base, fixed = {}, exportable, h
       ? [
           {
             key: 'citizenName',
-            label: 'Reported By',
-            render: (c) => <span className="font-medium text-slate-700 text-xs">{c.citizenName || 'Citizen'}</span>,
+            label: 'Reporter',
+            render: (c) => <span className="text-[#9CAFA4] text-xs">{c.citizenName || 'Citizen'}</span>,
           },
         ]
       : []),
     {
       key: 'createdAt',
       label: 'Date',
-      render: (c) => <span className="text-xs text-slate-600 font-medium">{fmtDate(c.createdAt)}</span>,
+      render: (c) => <span className="text-xs text-[#9CAFA4] tabular-nums">{fmtDate(c.createdAt)}</span>,
     },
     {
       key: 'address',
-      label: 'Location / Zone',
-      render: (c) => <span className="text-xs text-slate-600 truncate max-w-[150px] inline-block">{c.address}</span>,
+      label: 'Location',
+      render: (c) => <span className="text-xs text-[#9CAFA4] truncate max-w-[160px] inline-block">{c.address}</span>,
     },
     {
       key: 'priority',
@@ -130,10 +141,10 @@ export default function ComplaintsTable({ title, base, fixed = {}, exportable, h
     },
     {
       key: 'action',
-      label: 'Action',
+      label: '',
       render: () => (
-        <span className="text-xs font-bold text-brand-800 hover:text-brand-900 hover:underline">
-          View Details →
+        <span className="text-xs font-medium text-[#34D399] hover:text-[#10B981] whitespace-nowrap">
+          Open →
         </span>
       ),
     },
@@ -142,20 +153,22 @@ export default function ComplaintsTable({ title, base, fixed = {}, exportable, h
   return (
     <Card
       title={title}
-      subtitle={compact ? 'Most recent incident filings' : 'Filtered operations registry'}
+      subtitle={compact ? 'Most recent incident records' : 'Live operations registry'}
       action={
         <div className="flex items-center gap-2">
           {!hideFilters && (
             <button
               onClick={() => setFilterExpanded(!filterExpanded)}
-              className={`btn-outline text-xs px-2.5 py-1.5 sm:hidden ${filterExpanded ? 'bg-slate-100' : ''}`}
+              className={`btn-outline text-xs px-2.5 py-1.5 sm:hidden ${filterExpanded ? 'bg-[#1B2520]' : ''}`}
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Filters
             </button>
           )}
           {exportable && (
             <button className="btn-outline text-xs px-3 py-1.5" onClick={exportCsv}>
-              <Download className="h-3.5 w-3.5 mr-1" /> Export CSV
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
             </button>
           )}
         </div>
@@ -163,13 +176,13 @@ export default function ComplaintsTable({ title, base, fixed = {}, exportable, h
       className="overflow-hidden [&>div]:p-0"
     >
       {!hideFilters && (
-        <div className="border-b border-slate-100 bg-slate-50/50 p-4 space-y-3">
+        <div className="border-b border-[#26352D] bg-[#101614]/50 p-4 space-y-3">
           <div className="flex flex-col sm:flex-row items-center gap-3">
             <div className="flex-1 w-full">
               <SearchBar
                 value={f.q}
                 onChange={(v) => set('q', v)}
-                placeholder="Search by ID, keyword, address, or reporter…"
+                placeholder="Search by ID, title, address, or reporter…"
               />
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -187,7 +200,7 @@ export default function ComplaintsTable({ title, base, fixed = {}, exportable, h
                 ))}
               </select>
               <select
-                className="input text-xs py-2 w-full sm:w-32"
+                className="input text-xs py-2 w-full sm:w-36"
                 value={f.priority}
                 onChange={(e) => set('priority', e.target.value)}
                 aria-label="Filter priority"
@@ -200,8 +213,11 @@ export default function ComplaintsTable({ title, base, fixed = {}, exportable, h
             </div>
           </div>
 
-          {/* Advanced filters row on desktop or expandable on mobile */}
-          <div className={`grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5 text-xs ${filterExpanded ? 'grid' : 'hidden sm:grid'}`}>
+          <div
+            className={`grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5 text-xs ${
+              filterExpanded ? 'grid' : 'hidden sm:grid'
+            }`}
+          >
             <select
               className="input text-xs py-1.5"
               value={f.categoryId}
@@ -223,7 +239,7 @@ export default function ComplaintsTable({ title, base, fixed = {}, exportable, h
                 onChange={(e) => set('teamId', e.target.value)}
                 aria-label="Filter team"
               >
-                <option value="">All Collection Teams</option>
+                <option value="">All Teams</option>
                 {teams.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -253,17 +269,20 @@ export default function ComplaintsTable({ title, base, fixed = {}, exportable, h
               onChange={(e) => set('sort', e.target.value)}
               aria-label="Sort order"
             >
-              <option value="newest">Sort: Newest First</option>
-              <option value="oldest">Sort: Oldest First</option>
-              <option value="priority">Sort: Highest Priority</option>
+              <option value="newest">Sort: Newest</option>
+              <option value="oldest">Sort: Oldest</option>
+              <option value="priority">Sort: Priority</option>
             </select>
           </div>
         </div>
       )}
 
-      {/* Main Table or Card List */}
-      {!data ? (
-        <Spinner label="Loading records…" />
+      {err ? (
+        <div className="p-5">
+          <ErrorBox message={err} onRetry={load} />
+        </div>
+      ) : !data ? (
+        <Spinner label="Loading incidents…" />
       ) : (
         <DataTable
           columns={cols}
@@ -271,14 +290,14 @@ export default function ComplaintsTable({ title, base, fixed = {}, exportable, h
           onRowClick={(c) => nav(`${base}/${c.id}`)}
           empty={
             <EmptyState
-              title="No incidents match criteria"
-              text="Adjust search keywords, clear filter tags, or select a broader date range."
+              title="No matching incidents"
+              text="Try adjusting search terms, clearing filters, or expanding your date range."
             />
           }
         />
       )}
 
-      {data && (
+      {data && !err && (
         <Pagination
           page={data.page}
           pageSize={data.pageSize}
